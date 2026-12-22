@@ -8,14 +8,16 @@ document.querySelectorAll('[data-bg]').forEach(el => {
 
 const depart = new Date('2027-05-14T00:00:00');
 function maj() {
-  let d = depart - new Date();
-  if (d < 0) d = 0;
-  const j = Math.floor(d / 864e5), h = Math.floor(d / 36e5) % 24,
-    m = Math.floor(d / 6e4) % 60, s = Math.floor(d / 1e3) % 60;
-  document.getElementById('cj').textContent = j;
-  document.getElementById('ch').textContent = String(h).padStart(2, '0');
-  document.getElementById('cm').textContent = String(m).padStart(2, '0');
-  document.getElementById('cs').textContent = String(s).padStart(2, '0');
+  const jours = document.getElementById('cj');
+  const heures = document.getElementById('ch');
+  const minutes = document.getElementById('cm');
+  const secondes = document.getElementById('cs');
+  if (!jours || !heures || !minutes || !secondes) return;
+  let d = Math.max(0, depart - new Date());
+  jours.textContent = Math.floor(d / 864e5);
+  heures.textContent = String(Math.floor(d / 36e5) % 24).padStart(2, '0');
+  minutes.textContent = String(Math.floor(d / 6e4) % 60).padStart(2, '0');
+  secondes.textContent = String(Math.floor(d / 1e3) % 60).padStart(2, '0');
 }
 maj();
 setInterval(maj, 1000);
@@ -26,11 +28,11 @@ const progress = document.getElementById('progress');
 window.addEventListener('scroll', () => {
   const h = document.documentElement;
   const pct = h.scrollHeight > h.clientHeight ? (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100 : 0;
-  progress.style.width = pct + '%';
-  menu.classList.toggle('solide', h.scrollTop > 60);
-  haut.classList.toggle('visible', h.scrollTop > 600);
+  if (progress) progress.style.width = pct + '%';
+  if (menu) menu.classList.toggle('solide', h.scrollTop > 60);
+  if (haut) haut.classList.toggle('visible', h.scrollTop > 600);
 }, { passive: true });
-haut.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+haut?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
 const liens = [...document.querySelectorAll('nav a')];
 if ('IntersectionObserver' in window) {
@@ -125,7 +127,6 @@ if (mapElement) {
   }
 }
 
-// Onglets du programme.
 document.querySelectorAll('.onglet').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.onglet').forEach(b => { b.classList.remove('actif'); b.setAttribute('aria-selected', 'false'); });
@@ -136,7 +137,6 @@ document.querySelectorAll('.onglet').forEach(btn => {
   });
 });
 
-// Filtres des restaurants.
 document.querySelectorAll('.filtre').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filtre').forEach(b => { b.classList.remove('actif'); b.setAttribute('aria-pressed', 'false'); });
@@ -147,7 +147,6 @@ document.querySelectorAll('.filtre').forEach(btn => {
   });
 });
 
-// Cartes d’hébergement recto-verso.
 document.querySelectorAll('.hotel').forEach(h => {
   h.addEventListener('click', () => h.classList.toggle('retourne'));
   h.addEventListener('keydown', e => {
@@ -155,7 +154,6 @@ document.querySelectorAll('.hotel').forEach(h => {
   });
 });
 
-// Jeu « Venise, autrefois et aujourd’hui » : comparaison des deux images choisies.
 const anciens = document.querySelector('[data-photo="ancienne"]');
 const nouveaux = document.querySelector('[data-photo="nouvelle"]');
 const comparateurImages = document.querySelector('.comparateur-images');
@@ -165,6 +163,7 @@ function majComparateur() {
   if (!comparateurImages || !comparateurVide) return;
   const avant = comparateurImages.querySelector('img[alt="Ancienne photo de Venise"]');
   const apres = comparateurImages.querySelector('img[alt="Nouvelle photo de Venise"]');
+  if (!avant || !apres) return;
   avant.src = imageUrls.ancienne || '';
   apres.src = imageUrls.nouvelle || '';
   const complet = Boolean(imageUrls.ancienne && imageUrls.nouvelle);
@@ -179,7 +178,6 @@ function majComparateur() {
   majComparateur();
 }));
 
-// Bénéficier d’un stockage local résilient, sans bloquer les jeux si le navigateur le refuse.
 function lireStockage(cle, defaut) {
   try { const valeur = localStorage.getItem(cle); return valeur ? JSON.parse(valeur) : defaut; }
   catch (e) { return defaut; }
@@ -188,7 +186,6 @@ function ecrireStockage(cle, valeur) {
   try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) {}
 }
 
-// Bingo : grille 3x3 commune ou une grille par joueur, avec état sauvegardé et détection de ligne.
 const bingoItems = ['Lion ailé','Puits ancien','Chat vénitien','Linge suspendu','Gondole ou rame','Petit pont','Masque vénitien','Bateau de livraison','Porte colorée'];
 const bingoMode = document.getElementById('bingoMode');
 const bingoBoards = document.getElementById('bingoBoards');
@@ -199,7 +196,12 @@ function ligneBingo(cases) {
   return lignes.some(ligne => ligne.every(i => cases[i]));
 }
 function afficherBingo() {
-  if (!bingoBoards) return;
+  if (!bingoBoards || !bingoMode || !bingoStatus) return;
+  if (!bingoState || !Array.isArray(bingoState.boards) || !bingoState.boards[0] || !bingoState.boards[1]) {
+    bingoState = {mode:'commun',boards:[Array(9).fill(false),Array(9).fill(false)]};
+  }
+  if (!['commun','defi'].includes(bingoState.mode)) bingoState.mode = 'commun';
+  bingoState.boards = bingoState.boards.map(b => Array.from({length:9},(_,i)=>Boolean(b[i])));
   bingoMode.value = bingoState.mode;
   bingoBoards.replaceChildren();
   const nombres = bingoState.mode === 'commun' ? 1 : 2;
@@ -225,14 +227,16 @@ bingoMode?.addEventListener('change',()=>{bingoState.mode=bingoMode.value;ecrire
 document.getElementById('resetBingo')?.addEventListener('click',()=>{bingoState={mode:bingoMode.value,boards:[Array(9).fill(false),Array(9).fill(false)]};ecrireStockage('venise2027-bingo',bingoState);afficherBingo();});
 if (bingoBoards) afficherBingo();
 
-// Bingo photo : validations communes ou individuelles, mémorisées sur cet appareil.
 const photoChallenges=['Une porte colorée','Un reflet dans l’eau','Un détail de gondole','Une cour cachée','Un bateau de livraison'];
 const photoMode=document.getElementById('photoMode');
 const photoChallengesElement=document.getElementById('photoChallenges');
 const photoStatus=document.getElementById('photoStatus');
 let photoState=lireStockage('venise2027-photo',{mode:'commun',done:[Array(5).fill(false),Array(5).fill(false)]});
 function afficherDefisPhoto(){
-  if(!photoChallengesElement)return;
+  if(!photoChallengesElement || !photoMode || !photoStatus)return;
+  if(!photoState || !Array.isArray(photoState.done) || !photoState.done[0] || !photoState.done[1])photoState={mode:'commun',done:[Array(5).fill(false),Array(5).fill(false)]};
+  if(!['commun','defi'].includes(photoState.mode))photoState.mode='commun';
+  photoState.done=photoState.done.map(g=>Array.from({length:5},(_,i)=>Boolean(g[i])));
   photoMode.value=photoState.mode; photoChallengesElement.replaceChildren();
   const joueurs=photoState.mode==='commun'?1:2;
   for(let joueur=0;joueur<joueurs;joueur++){
@@ -259,7 +263,23 @@ let sauvegarde = {};
 try { sauvegarde = JSON.parse(localStorage.getItem('venise2027') || '{}'); } catch (e) {}
 function majListe() {
   const n = items.filter(li => li.classList.contains('fait')).length;
-  document.getElementById('compteurListe').textContent = `${n} / ${items.length} conseils validés`;
-  document.getElementById('barreListe').style.width = (items.length ? n / items.length * 100 : 0) + '%';
+  const compteur = document.getElementById('compteurListe');
+  const barre = document.getElementById('barreListe');
+  if (compteur) compteur.textContent = `${n} / ${items.length} conseils validés`;
+  if (barre) barre.style.width = (items.length ? n / items.length * 100 : 0) + '%';
 }
-function basculer(li
+function basculer(li) {
+  li.classList.toggle('fait');
+  li.setAttribute('aria-checked', String(li.classList.contains('fait')));
+  sauvegarde[li.dataset.id] = li.classList.contains('fait');
+  try { localStorage.setItem('venise2027', JSON.stringify(sauvegarde)); } catch (e) {}
+  majListe();
+}
+items.forEach(li => {
+  if (sauvegarde[li.dataset.id]) { li.classList.add('fait'); li.setAttribute('aria-checked', 'true'); }
+  li.addEventListener('click', () => basculer(li));
+  li.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculer(li); }
+  });
+});
+majListe();
