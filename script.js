@@ -79,7 +79,7 @@ if (mapElement && window.L) {
     {n:'Place Saint-Marc',t:'visites',c:[45.4342,12.3388],d:'Grand classique de votre séjour.'},
     {n:'Basilique Saint-Marc',t:'visites',c:[45.4345,12.3397],d:'À réserver/consulter selon les créneaux disponibles.'},
     {n:'Palais des Doges',t:'visites',c:[45.4337,12.3404],d:'Choisissez cette visite ou la basilique pour garder une journée légère.'},
-    {n:'Giardini de la Biennale',t:'visites',c:[45.4275,12. ಉ},
+    {n:'Giardini de la Biennale',t:'visites',c:[45.4275,12.3560],d:'Site de la Biennale ; mieux vaut choisir un seul site.'},
     {n:'Arsenale de Venise',t:'visites',c:[45.4354,12.3520],d:'Autre site de la Biennale ; mieux vaut en choisir un seul.'},
     {n:'Galleria dell’Accademia',t:'visites',c:[45.4310,12.3281],d:'Alternative de visite artistique à Dorsoduro.'},
     {n:'Collection Peggy Guggenheim',t:'visites',c:[45.4309,12.3317],d:'Autre option de visite à Dorsoduro.'},
