@@ -66,7 +66,7 @@ if ('IntersectionObserver' in window) {
   document.querySelectorAll('[data-cible]').forEach(b => b.textContent = b.dataset.cible);
 }
 
-// Carte interactive : points d'intérêt des visites, restaurants et hébergements.
+// Carte interactive des visites, restaurants et hébergements.
 const mapElement = document.getElementById('map-venise');
 if (mapElement) {
   if (window.L) {
@@ -75,7 +75,6 @@ if (mapElement) {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).addTo(map);
-
     const lieux = [
       {n:'Place Saint-Marc',t:'visites',c:[45.4342,12.3388],d:'Grand classique de votre séjour.'},
       {n:'Basilique Saint-Marc',t:'visites',c:[45.4345,12.3397],d:'À réserver/consulter selon les créneaux disponibles.'},
@@ -126,6 +125,7 @@ if (mapElement) {
   }
 }
 
+// Onglets du programme.
 document.querySelectorAll('.onglet').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.onglet').forEach(b => { b.classList.remove('actif'); b.setAttribute('aria-selected', 'false'); });
@@ -136,6 +136,7 @@ document.querySelectorAll('.onglet').forEach(btn => {
   });
 });
 
+// Filtres des restaurants.
 document.querySelectorAll('.filtre').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filtre').forEach(b => { b.classList.remove('actif'); b.setAttribute('aria-pressed', 'false'); });
@@ -146,12 +147,112 @@ document.querySelectorAll('.filtre').forEach(btn => {
   });
 });
 
+// Cartes d’hébergement recto-verso.
 document.querySelectorAll('.hotel').forEach(h => {
   h.addEventListener('click', () => h.classList.toggle('retourne'));
   h.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.classList.toggle('retourne'); }
   });
 });
+
+// Jeu « Venise, autrefois et aujourd’hui » : comparaison des deux images choisies.
+const anciens = document.querySelector('[data-photo="ancienne"]');
+const nouveaux = document.querySelector('[data-photo="nouvelle"]');
+const comparateurImages = document.querySelector('.comparateur-images');
+const comparateurVide = document.querySelector('.comparateur-vide');
+const imageUrls = {ancienne:null,nouvelle:null};
+function majComparateur() {
+  if (!comparateurImages || !comparateurVide) return;
+  const avant = comparateurImages.querySelector('img[alt="Ancienne photo de Venise"]');
+  const apres = comparateurImages.querySelector('img[alt="Nouvelle photo de Venise"]');
+  avant.src = imageUrls.ancienne || '';
+  apres.src = imageUrls.nouvelle || '';
+  const complet = Boolean(imageUrls.ancienne && imageUrls.nouvelle);
+  comparateurImages.hidden = !complet;
+  comparateurVide.hidden = complet;
+  if (!complet) comparateurVide.textContent = imageUrls.ancienne || imageUrls.nouvelle ? 'Ajoutez l’autre photo pour afficher la comparaison.' : 'Choisissez vos deux photos pour les comparer côte à côte.';
+}
+[[anciens,'ancienne'],[nouveaux,'nouvelle']].forEach(([input,type]) => input?.addEventListener('change', () => {
+  const fichier = input.files && input.files[0];
+  if (imageUrls[type]) URL.revokeObjectURL(imageUrls[type]);
+  imageUrls[type] = fichier ? URL.createObjectURL(fichier) : null;
+  majComparateur();
+}));
+
+// Bénéficier d’un stockage local résilient, sans bloquer les jeux si le navigateur le refuse.
+function lireStockage(cle, defaut) {
+  try { const valeur = localStorage.getItem(cle); return valeur ? JSON.parse(valeur) : defaut; }
+  catch (e) { return defaut; }
+}
+function ecrireStockage(cle, valeur) {
+  try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) {}
+}
+
+// Bingo : grille 3x3 commune ou une grille par joueur, avec état sauvegardé et détection de ligne.
+const bingoItems = ['Lion ailé','Puits ancien','Chat vénitien','Linge suspendu','Gondole ou rame','Petit pont','Masque vénitien','Bateau de livraison','Porte colorée'];
+const bingoMode = document.getElementById('bingoMode');
+const bingoBoards = document.getElementById('bingoBoards');
+const bingoStatus = document.getElementById('bingoStatus');
+let bingoState = lireStockage('venise2027-bingo',{mode:'commun',boards:[Array(9).fill(false),Array(9).fill(false)]});
+function ligneBingo(cases) {
+  const lignes = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  return lignes.some(ligne => ligne.every(i => cases[i]));
+}
+function afficherBingo() {
+  if (!bingoBoards) return;
+  bingoMode.value = bingoState.mode;
+  bingoBoards.replaceChildren();
+  const nombres = bingoState.mode === 'commun' ? 1 : 2;
+  for (let joueur=0;joueur<nombres;joueur++) {
+    const board = document.createElement('div'); board.className='bingo-board';
+    const titre = document.createElement('h4'); titre.textContent = bingoState.mode === 'commun' ? 'Votre grille commune' : `Joueur ${joueur+1}`; board.appendChild(titre);
+    const cellules = document.createElement('div'); cellules.className='bingo-cells';
+    bingoItems.forEach((nom,i) => {
+      const bouton=document.createElement('button'); bouton.type='button'; bouton.className='bingo-cell'; bouton.textContent=nom; bouton.setAttribute('aria-pressed',String(Boolean(bingoState.boards[joueur][i])));
+      if (bingoState.boards[joueur][i]) bouton.classList.add('fait');
+      bouton.addEventListener('click',()=>{bingoState.boards[joueur][i]=!bingoState.boards[joueur][i];ecrireStockage('venise2027-bingo',bingoState);afficherBingo();});
+      cellules.appendChild(bouton);
+    });
+    board.appendChild(cellules); bingoBoards.appendChild(board);
+  }
+  if (bingoState.mode === 'commun') bingoStatus.textContent = ligneBingo(bingoState.boards[0]) ? '🎉 Bingo ! Vous avez complété une ligne ensemble.' : 'Cochez les éléments que vous repérez pendant vos promenades.';
+  else {
+    const gag=ligneBingo(bingoState.boards[0]), gagnant=ligneBingo(bingoState.boards[1]);
+    bingoStatus.textContent = gag && gagnant ? '🎉 Vous avez tous les deux une ligne ! À vous de choisir la pause-café.' : gag ? '🎉 Joueur 1 a une ligne : il choisit la prochaine pause-café !' : gagnant ? '🎉 Joueur 2 a une ligne : il choisit la prochaine pause-café !' : 'Le premier joueur à compléter une ligne choisit la prochaine pause-café.';
+  }
+}
+bingoMode?.addEventListener('change',()=>{bingoState.mode=bingoMode.value;ecrireStockage('venise2027-bingo',bingoState);afficherBingo();});
+document.getElementById('resetBingo')?.addEventListener('click',()=>{bingoState={mode:bingoMode.value,boards:[Array(9).fill(false),Array(9).fill(false)]};ecrireStockage('venise2027-bingo',bingoState);afficherBingo();});
+if (bingoBoards) afficherBingo();
+
+// Bingo photo : validations communes ou individuelles, mémorisées sur cet appareil.
+const photoChallenges=['Une porte colorée','Un reflet dans l’eau','Un détail de gondole','Une cour cachée','Un bateau de livraison'];
+const photoMode=document.getElementById('photoMode');
+const photoChallengesElement=document.getElementById('photoChallenges');
+const photoStatus=document.getElementById('photoStatus');
+let photoState=lireStockage('venise2027-photo',{mode:'commun',done:[Array(5).fill(false),Array(5).fill(false)]});
+function afficherDefisPhoto(){
+  if(!photoChallengesElement)return;
+  photoMode.value=photoState.mode; photoChallengesElement.replaceChildren();
+  const joueurs=photoState.mode==='commun'?1:2;
+  for(let joueur=0;joueur<joueurs;joueur++){
+    const groupe=document.createElement('div');groupe.className='photo-defis';
+    photoChallenges.forEach((nom,i)=>{
+      const carte=document.createElement('div');carte.className='photo-defi';
+      const titre=document.createElement('strong');titre.textContent=nom;carte.appendChild(titre);
+      const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=Boolean(photoState.done[joueur][i]);
+      const texte=document.createElement('span');texte.textContent=photoState.mode==='commun'?'Défi réalisé':`Réalisé par joueur ${joueur+1}`;
+      input.addEventListener('change',()=>{photoState.done[joueur][i]=input.checked;ecrireStockage('venise2027-photo',photoState);afficherDefisPhoto();});label.append(input,texte);carte.appendChild(label);groupe.appendChild(carte);
+    });
+    if(photoState.mode==='defi'){const entete=document.createElement('h4');entete.textContent=`Joueur ${joueur+1}`;photoChallengesElement.appendChild(entete);}
+    photoChallengesElement.appendChild(groupe);
+  }
+  const completes=photoState.mode==='commun'?photoState.done[0].filter(Boolean).length:Math.max(...photoState.done.map(g=>g.filter(Boolean).length));
+  photoStatus.textContent=photoState.mode==='commun'?`${completes} / ${photoChallenges.length} défis photo réalisés ensemble.`:`Meilleure collection : ${completes} / ${photoChallenges.length} défis cochés. Comparez vos photos à la fin du séjour !`;
+}
+photoMode?.addEventListener('change',()=>{photoState.mode=photoMode.value;ecrireStockage('venise2027-photo',photoState);afficherDefisPhoto();});
+document.getElementById('resetPhoto')?.addEventListener('click',()=>{photoState={mode:photoMode.value,done:[Array(5).fill(false),Array(5).fill(false)]};ecrireStockage('venise2027-photo',photoState);afficherDefisPhoto();});
+if(photoChallengesElement) afficherDefisPhoto();
 
 const items = [...document.querySelectorAll('#checklist li')];
 let sauvegarde = {};
@@ -161,18 +262,4 @@ function majListe() {
   document.getElementById('compteurListe').textContent = `${n} / ${items.length} conseils validés`;
   document.getElementById('barreListe').style.width = (items.length ? n / items.length * 100 : 0) + '%';
 }
-function basculer(li) {
-  li.classList.toggle('fait');
-  li.setAttribute('aria-checked', String(li.classList.contains('fait')));
-  sauvegarde[li.dataset.id] = li.classList.contains('fait');
-  try { localStorage.setItem('venise2027', JSON.stringify(sauvegarde)); } catch (e) {}
-  majListe();
-}
-items.forEach(li => {
-  if (sauvegarde[li.dataset.id]) { li.classList.add('fait'); li.setAttribute('aria-checked', 'true'); }
-  li.addEventListener('click', () => basculer(li));
-  li.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculer(li); }
-  });
-});
-majListe();
+function basculer(li
