@@ -6,7 +6,7 @@ document.querySelectorAll('[data-bg]').forEach(el => {
   img.src = url;
 });
 
-const depart = new Date('2027-05-16T00:00:00');
+const depart = new Date('2027-05-14T00:00:00');
 function maj() {
   let d = depart - new Date();
   if (d < 0) d = 0;
