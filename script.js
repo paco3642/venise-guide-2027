@@ -68,58 +68,62 @@ if ('IntersectionObserver' in window) {
 
 // Carte interactive : points d'intérêt des visites, restaurants et hébergements.
 const mapElement = document.getElementById('map-venise');
-if (mapElement && window.L) {
-  const map = L.map(mapElement, { scrollWheelZoom: false }).setView([45.4385, 12.3358], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+if (mapElement) {
+  if (window.L) {
+    const map = L.map(mapElement, { scrollWheelZoom: false }).setView([45.4385, 12.3358], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
 
-  const lieux = [
-    {n:'Place Saint-Marc',t:'visites',c:[45.4342,12.3388],d:'Grand classique de votre séjour.'},
-    {n:'Basilique Saint-Marc',t:'visites',c:[45.4345,12.3397],d:'À réserver/consulter selon les créneaux disponibles.'},
-    {n:'Palais des Doges',t:'visites',c:[45.4337,12.3404],d:'Choisissez cette visite ou la basilique pour garder une journée légère.'},
-    {n:'Giardini de la Biennale',t:'visites',c:[45.4275,12.3560],d:'Site de la Biennale ; mieux vaut choisir un seul site.'},
-    {n:'Arsenale de Venise',t:'visites',c:[45.4354,12.3520],d:'Autre site de la Biennale ; mieux vaut en choisir un seul.'},
-    {n:'Galleria dell’Accademia',t:'visites',c:[45.4310,12.3281],d:'Alternative de visite artistique à Dorsoduro.'},
-    {n:'Collection Peggy Guggenheim',t:'visites',c:[45.4309,12.3317],d:'Autre option de visite à Dorsoduro.'},
-    {n:'Marché du Rialto',t:'visites',c:[45.4380,12.3359],d:'À envisager le dernier jour si votre départ est tardif.'},
-    {n:'Murano',t:'visites',c:[45.4584,12.3530],d:'Excursion de plusieurs heures, selon votre horaire de retour.'},
-    {n:'Burano',t:'visites',c:[45.4855,12.4167],d:'Excursion de plusieurs heures, selon votre horaire de retour.'},
-    {n:'Vogalonga — Grand Canal',t:'visites',c:[45.4400,12.3350],d:'Événement nautique annoncé le dimanche 16 mai.'},
-    {n:'Osteria Al Squero',t:'restaurants',c:[45.4302,12.3260],d:'Dorsoduro · fermeture dominicale à vérifier.'},
-    {n:'Osteria Bancogiro',t:'restaurants',c:[45.4382,12.3367],d:'Rialto · réservez si vous souhaitez la terrasse.'},
-    {n:'Antico Gatoleto',t:'restaurants',c:[45.4433,12.3323],d:'Cannaregio.'},
-    {n:'Al Covo',t:'restaurants',c:[45.4348,12.3454],d:'Castello · réservation conseillée.'},
-    {n:'Trattoria al Gatto Nero',t:'restaurants',c:[45.4854,12.4163],d:'Burano · réservation conseillée.'},
-    {n:'Gelateria Nico',t:'restaurants',c:[45.4293,12.3250],d:'Zattere, Dorsoduro.'},
-    {n:'Cannaregio',t:'hebergements',c:[45.4452,12.3260],d:'Quartier conseillé ; emplacement illustratif, consultez l’adresse exacte de l’hôtel.'},
-    {n:'Hotel Al Ponte Mocenigo',t:'hebergements',c:[45.4378,12.3310],d:'Piste d’hébergement mentionnée dans le guide ; vérifiez l’adresse exacte et les disponibilités.'},
-    {n:'Dorsoduro',t:'hebergements',c:[45.4305,12.3267],d:'Quartier suggéré ; repère indicatif.'},
-    {n:'Santa Croce',t:'hebergements',c:[45.4386,12.3271],d:'Quartier suggéré pour la praticité des arrivées/départs ; repère indicatif.'},
-    {n:'Mestre',t:'hebergements',c:[45.4920,12.2420],d:'Option hors du centre historique ; repère indicatif.'},
-    {n:'Les Zattere',t:'visites',c:[45.4290,12.3260],d:'Promenade proposée à Dorsoduro.'},
-    {n:'Castello',t:'visites',c:[45.4385,12.3500],d:'Flânerie plus calme en vous éloignant de Saint-Marc.'}
-  ];
-  const couleurs = {visites:'#2f7a9c',restaurants:'#c0562f',hebergements:'#d9a441'};
-  const marqueurs = [];
-  lieux.forEach(lieu => {
-    const marker = L.circleMarker(lieu.c, {radius:8,color:'#fff',weight:2,fillColor:couleurs[lieu.t],fillOpacity:.95});
-    const recherche = `https://www.openstreetmap.org/search?query=${encodeURIComponent(lieu.n + ', Venise')}`;
-    marker.bindPopup(`<strong>${lieu.n}</strong><br>${lieu.d}<br><a href="${recherche}" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap ↗</a>`);
-    marker.addTo(map);
-    marqueurs.push({marker,type:lieu.t});
-  });
-  document.querySelectorAll('[data-map-filter]').forEach(btn => btn.addEventListener('click', () => {
-    document.querySelectorAll('[data-map-filter]').forEach(b => {b.classList.remove('actif');b.setAttribute('aria-pressed','false');});
-    btn.classList.add('actif');btn.setAttribute('aria-pressed','true');
-    marqueurs.forEach(item => {
-      const afficher = btn.dataset.mapFilter === 'tous' || item.type === btn.dataset.mapFilter;
-      if (afficher && !map.hasLayer(item.marker)) item.marker.addTo(map);
-      if (!afficher && map.hasLayer(item.marker)) map.removeLayer(item.marker);
+    const lieux = [
+      {n:'Place Saint-Marc',t:'visites',c:[45.4342,12.3388],d:'Grand classique de votre séjour.'},
+      {n:'Basilique Saint-Marc',t:'visites',c:[45.4345,12.3397],d:'À réserver/consulter selon les créneaux disponibles.'},
+      {n:'Palais des Doges',t:'visites',c:[45.4337,12.3404],d:'Choisissez cette visite ou la basilique pour garder une journée légère.'},
+      {n:'Giardini de la Biennale',t:'visites',c:[45.4275,12.3560],d:'Site de la Biennale ; mieux vaut choisir un seul site.'},
+      {n:'Arsenale de Venise',t:'visites',c:[45.4354,12.3520],d:'Autre site de la Biennale ; mieux vaut en choisir un seul.'},
+      {n:'Galleria dell’Accademia',t:'visites',c:[45.4310,12.3281],d:'Alternative de visite artistique à Dorsoduro.'},
+      {n:'Collection Peggy Guggenheim',t:'visites',c:[45.4309,12.3317],d:'Autre option de visite à Dorsoduro.'},
+      {n:'Marché du Rialto',t:'visites',c:[45.4380,12.3359],d:'À envisager le dernier jour si votre départ est tardif.'},
+      {n:'Murano',t:'visites',c:[45.4584,12.3530],d:'Excursion de plusieurs heures, selon votre horaire de retour.'},
+      {n:'Burano',t:'visites',c:[45.4855,12.4167],d:'Excursion de plusieurs heures, selon votre horaire de retour.'},
+      {n:'Vogalonga — Grand Canal',t:'visites',c:[45.4400,12.3350],d:'Événement nautique annoncé le dimanche 16 mai.'},
+      {n:'Osteria Al Squero',t:'restaurants',c:[45.4302,12.3260],d:'Dorsoduro · fermeture dominicale à vérifier.'},
+      {n:'Osteria Bancogiro',t:'restaurants',c:[45.4382,12.3367],d:'Rialto · réservez si vous souhaitez la terrasse.'},
+      {n:'Antico Gatoleto',t:'restaurants',c:[45.4433,12.3323],d:'Cannaregio.'},
+      {n:'Al Covo',t:'restaurants',c:[45.4348,12.3454],d:'Castello · réservation conseillée.'},
+      {n:'Trattoria al Gatto Nero',t:'restaurants',c:[45.4854,12.4163],d:'Burano · réservation conseillée.'},
+      {n:'Gelateria Nico',t:'restaurants',c:[45.4293,12.3250],d:'Zattere, Dorsoduro.'},
+      {n:'Cannaregio',t:'hebergements',c:[45.4452,12.3260],d:'Quartier conseillé ; emplacement illustratif, consultez l’adresse exacte de l’hôtel.'},
+      {n:'Hotel Al Ponte Mocenigo',t:'hebergements',c:[45.4378,12.3310],d:'Piste d’hébergement mentionnée dans le guide ; vérifiez l’adresse exacte et les disponibilités.'},
+      {n:'Dorsoduro',t:'hebergements',c:[45.4305,12.3267],d:'Quartier suggéré ; repère indicatif.'},
+      {n:'Santa Croce',t:'hebergements',c:[45.4386,12.3271],d:'Quartier suggéré pour la praticité des arrivées/départs ; repère indicatif.'},
+      {n:'Mestre',t:'hebergements',c:[45.4920,12.2420],d:'Option hors du centre historique ; repère indicatif.'},
+      {n:'Les Zattere',t:'visites',c:[45.4290,12.3260],d:'Promenade proposée à Dorsoduro.'},
+      {n:'Castello',t:'visites',c:[45.4385,12.3500],d:'Flânerie plus calme en vous éloignant de Saint-Marc.'}
+    ];
+    const couleurs = {visites:'#2f7a9c',restaurants:'#c0562f',hebergements:'#d9a441'};
+    const marqueurs = [];
+    lieux.forEach(lieu => {
+      const marker = L.circleMarker(lieu.c, {radius:8,color:'#fff',weight:2,fillColor:couleurs[lieu.t],fillOpacity:.95});
+      const recherche = `https://www.openstreetmap.org/search?query=${encodeURIComponent(lieu.n + ', Venise')}`;
+      marker.bindPopup(`<strong>${lieu.n}</strong><br>${lieu.d}<br><a href="${recherche}" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap ↗</a>`);
+      marker.addTo(map);
+      marqueurs.push({marker,type:lieu.t});
     });
-  }));
-  setTimeout(() => map.invalidateSize(), 200);
+    document.querySelectorAll('[data-map-filter]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-map-filter]').forEach(b => {b.classList.remove('actif');b.setAttribute('aria-pressed','false');});
+      btn.classList.add('actif');btn.setAttribute('aria-pressed','true');
+      marqueurs.forEach(item => {
+        const afficher = btn.dataset.mapFilter === 'tous' || item.type === btn.dataset.mapFilter;
+        if (afficher && !map.hasLayer(item.marker)) item.marker.addTo(map);
+        if (!afficher && map.hasLayer(item.marker)) map.removeLayer(item.marker);
+      });
+    }));
+    setTimeout(() => map.invalidateSize(), 200);
+  } else {
+    mapElement.innerHTML = '<div style="padding:1rem;font-family:Arial,sans-serif;color:#17415a">La carte interactive n’a pas pu se charger. Vérifiez votre connexion Internet, puis actualisez la page. Vous pouvez aussi consulter <a href="https://www.openstreetmap.org/#map=13/45.4385/12.3358" target="_blank" rel="noopener">Venise sur OpenStreetMap</a>.</div>';
+  }
 }
 
 document.querySelectorAll('.onglet').forEach(btn => {
