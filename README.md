@@ -1,14 +1,18 @@
 # Venise — Petit guide interactif (16 au 19 mai 2027)
 
-Page web unique (`index.html`) : programme jour par jour, restaurants filtrables, hôtels, conseils pratiques et compte à rebours.
+Site statique séparé en trois fichiers :
+
+- `index.html` : structure et contenu de la page
+- `styles.css` : présentation, mise en page responsive et animations
+- `script.js` : compte à rebours, onglets, filtres, checklist et interactions
 
 ## Utilisation
 
-Ouvrir `index.html` dans un navigateur.
+Ouvrir `index.html` dans un navigateur. Les photos sont chargées depuis Unsplash ; une connexion Internet est nécessaire pour les afficher.
 
 ## Publication (GitHub Pages)
 
-Settings > Pages > Source : branche `main`, dossier `/ (root)`.
+Dans Settings > Pages, choisir la branche `main` et le dossier `/ (root)`.
 
 ## Avertissement
 
